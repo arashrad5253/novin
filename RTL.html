@@ -1,0 +1,1701 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>نوین | تجربه‌ای متفاوت از تکنولوژی</title>
+<meta name="description" content="فروشگاه نوین؛ خرید موبایل، تبلت، اپل واچ، ساعت هوشمند و لوازم جانبی اورجینال با ضمانت اصالت کالا، ارسال سریع و پرداخت امن." />
+<meta name="theme-color" content="#08090D" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@200;300;400;500;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+
+<!--
+  ساختار پیشنهادی برای انتقال به React / Next.js (هر بخش = یک کامپوننت):
+  components/layout/FloatingNav.tsx      -> <header class="nav-wrap">
+  components/layout/MobileDrawer.tsx     -> <aside id="drawer">
+  components/sections/Hero.tsx           -> <section id="home">
+  components/sections/CategoryShowcase.tsx -> <section id="categories">
+  components/sections/FeaturedProducts.tsx -> <section id="offers">
+  components/sections/CampaignBanner.tsx -> <section id="campaign">
+  components/sections/WatchExperience.tsx -> <section id="watch">
+  components/sections/BrandMarquee.tsx   -> <section id="brands">
+  components/sections/TrustBar.tsx       -> <section id="trust">
+  components/layout/SiteFooter.tsx       -> <footer>
+  components/ui/DeviceRender.tsx         -> .device (رندر CSS دستگاه‌ها)
+  components/ui/QuickView.tsx            -> <div id="quickview">
+  هوک‌ها: useReveal (IntersectionObserver) · useTilt · useMagnetic · useParallax
+  انیمیشن‌ها در Framer Motion: variants = { hidden:{opacity:0,y:28}, show:{opacity:1,y:0,transition:{duration:.9,ease:[.22,1,.36,1]}} }
+-->
+
+<style>
+/* ===================================================================
+   ۱) توکن‌های طراحی
+   =================================================================== */
+:root{
+  --obsidian:#08090D;
+  --navy:#101525;
+  --white:#FFFFFF;
+  --blue:#477BFF;
+  --violet:#9370FF;
+  --silver:#DCE2EF;
+
+  --ink-1:rgba(255,255,255,.96);
+  --ink-2:rgba(220,226,239,.72);
+  --ink-3:rgba(220,226,239,.48);
+
+  --glass:rgba(255,255,255,.055);
+  --glass-strong:rgba(255,255,255,.085);
+  --stroke:rgba(255,255,255,.10);
+  --stroke-lit:rgba(255,255,255,.22);
+
+  --r-sm:14px; --r-md:22px; --r-lg:30px; --r-xl:40px; --r-pill:999px;
+
+  --shadow-soft:0 18px 50px rgba(0,0,0,.45);
+  --shadow-deep:0 40px 90px rgba(0,0,0,.65);
+  --glow-blue:0 0 60px rgba(71,123,255,.45);
+  --glow-violet:0 0 70px rgba(147,112,255,.40);
+
+  --ease:cubic-bezier(.22,1,.36,1);
+  --maxw:1320px;
+  --nav-h:68px;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  font-family:'Vazirmatn','IRANSans','IRANSansX',system-ui,-apple-system,'Segoe UI',sans-serif;
+  background:var(--obsidian);
+  color:var(--ink-1);
+  line-height:1.9;
+  font-weight:400;
+  overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+img{max-width:100%;display:block}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+ul{list-style:none;margin:0;padding:0}
+h1,h2,h3,h4{margin:0;font-weight:800;line-height:1.55;letter-spacing:-.01em}
+p{margin:0}
+:focus-visible{outline:2px solid var(--blue);outline-offset:3px;border-radius:8px}
+::selection{background:rgba(71,123,255,.35)}
+
+/* اسکرول‌بار */
+::-webkit-scrollbar{width:10px}
+::-webkit-scrollbar-track{background:#06070a}
+::-webkit-scrollbar-thumb{background:linear-gradient(var(--blue),var(--violet));border-radius:99px;border:3px solid #06070a}
+
+.wrap{width:min(100% - 36px,var(--maxw));margin-inline:auto}
+.section{position:relative;padding-block:clamp(72px,9vw,140px)}
+
+/* نوار پیشرفت اسکرول */
+.progress{
+  position:fixed;inset-block-start:0;inset-inline-start:0;
+  height:2px;width:0%;z-index:120;
+  background:linear-gradient(90deg,var(--blue),var(--violet));
+  box-shadow:0 0 14px rgba(71,123,255,.8);
+}
+
+/* نور محیطی پس‌زمینه */
+.ambient{position:fixed;inset:0;z-index:-2;pointer-events:none;overflow:hidden}
+.orb{position:absolute;border-radius:50%;filter:blur(110px);opacity:.42}
+.orb.a{width:620px;height:620px;background:radial-gradient(circle,#477BFF,transparent 68%);inset-block-start:-180px;inset-inline-end:-140px;animation:float1 20s ease-in-out infinite}
+.orb.b{width:560px;height:560px;background:radial-gradient(circle,#9370FF,transparent 68%);inset-block-start:46%;inset-inline-start:-180px;animation:float2 26s ease-in-out infinite}
+.orb.c{width:480px;height:480px;background:radial-gradient(circle,#101525,transparent 70%);inset-block-end:-120px;inset-inline-end:10%;opacity:.9}
+.grid-bg{
+  position:fixed;inset:0;z-index:-3;pointer-events:none;opacity:.35;
+  background-image:linear-gradient(rgba(255,255,255,.028) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(255,255,255,.028) 1px,transparent 1px);
+  background-size:72px 72px;
+  mask-image:radial-gradient(ellipse 80% 60% at 50% 0%,#000 30%,transparent 100%);
+  -webkit-mask-image:radial-gradient(ellipse 80% 60% at 50% 0%,#000 30%,transparent 100%);
+}
+@keyframes float1{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(-60px,70px,0) scale(1.08)}}
+@keyframes float2{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(70px,-60px,0) scale(1.1)}}
+
+/* ===================================================================
+   ۲) سطوح شیشه‌ای (Liquid Glass)
+   =================================================================== */
+.glass{
+  position:relative;
+  background:linear-gradient(145deg,rgba(255,255,255,.085),rgba(255,255,255,.028));
+  backdrop-filter:blur(26px) saturate(180%);
+  -webkit-backdrop-filter:blur(26px) saturate(180%);
+  border:1px solid var(--stroke);
+  box-shadow:var(--shadow-soft),inset 0 1px 0 rgba(255,255,255,.14);
+}
+.glass::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(115deg,rgba(255,255,255,.14),transparent 38%,transparent 62%,rgba(255,255,255,.07));
+  opacity:.75;
+}
+
+/* ===================================================================
+   ۳) ناوبری شناور
+   =================================================================== */
+.nav-wrap{
+  position:fixed;inset-block-start:18px;inset-inline:0;z-index:100;
+  display:flex;justify-content:center;
+  transition:transform .5s var(--ease),inset-block-start .5s var(--ease);
+}
+.nav{
+  width:min(100% - 28px,var(--maxw));
+  height:var(--nav-h);
+  border-radius:var(--r-pill);
+  display:flex;align-items:center;gap:10px;
+  padding-inline:16px 10px;
+  transition:box-shadow .5s var(--ease),background .5s var(--ease),height .4s var(--ease);
+}
+.nav-wrap.scrolled .nav{
+  height:60px;
+  box-shadow:0 22px 60px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.18);
+  background:linear-gradient(145deg,rgba(16,21,37,.82),rgba(8,9,13,.72));
+}
+.brand{display:flex;align-items:center;gap:10px;flex-shrink:0;padding-inline-end:8px}
+.brand-mark{
+  width:36px;height:36px;border-radius:12px;flex-shrink:0;
+  background:conic-gradient(from 210deg,var(--blue),var(--violet),#5ad7ff,var(--blue));
+  display:grid;place-items:center;
+  box-shadow:0 8px 24px rgba(71,123,255,.45),inset 0 1px 0 rgba(255,255,255,.5);
+  animation:spinhue 9s linear infinite;
+}
+@keyframes spinhue{to{filter:hue-rotate(360deg)}}
+.brand-mark span{font-weight:900;font-size:17px;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.4)}
+.brand-name{font-weight:800;font-size:18px;letter-spacing:-.02em}
+.brand-name small{display:block;font-size:10px;font-weight:500;color:var(--ink-3);letter-spacing:.14em;margin-block-start:-6px}
+
+.menu{display:flex;align-items:center;gap:2px;margin-inline:auto}
+.menu > li{position:relative}
+.menu a,.menu button.m-link{
+  display:flex;align-items:center;gap:6px;
+  padding:9px 15px;border-radius:var(--r-pill);
+  font-size:14.5px;font-weight:500;color:var(--ink-2);
+  transition:color .3s var(--ease),background .3s var(--ease);
+  white-space:nowrap;
+}
+.menu a:hover,.menu button.m-link:hover,.menu li.open > button.m-link{
+  color:var(--white);background:rgba(255,255,255,.08);
+}
+.menu .chev{width:12px;height:12px;opacity:.6;transition:transform .35s var(--ease)}
+.menu li.open .chev{transform:rotate(180deg)}
+.menu .hot{
+  background:linear-gradient(135deg,rgba(71,123,255,.22),rgba(147,112,255,.22));
+  border:1px solid rgba(147,112,255,.35);color:#fff;
+}
+.nav-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.icon-btn{
+  width:40px;height:40px;border-radius:50%;
+  display:grid;place-items:center;position:relative;
+  color:var(--ink-2);
+  border:1px solid transparent;
+  transition:all .3s var(--ease);
+}
+.icon-btn:hover{color:#fff;background:rgba(255,255,255,.09);border-color:var(--stroke-lit);transform:translateY(-2px)}
+.icon-btn svg{width:19px;height:19px;stroke-width:1.7}
+.badge{
+  position:absolute;inset-block-start:2px;inset-inline-start:2px;
+  min-width:17px;height:17px;padding-inline:4px;border-radius:99px;
+  background:linear-gradient(135deg,var(--blue),var(--violet));
+  color:#fff;font-size:10px;font-weight:700;
+  display:grid;place-items:center;box-shadow:0 2px 8px rgba(71,123,255,.6);
+}
+.burger{display:none}
+
+/* مگا منو */
+.mega{
+  position:absolute;inset-block-start:calc(100% + 14px);inset-inline-start:50%;
+  transform:translateX(-50%) translateY(-10px);
+  width:min(1040px,calc(100vw - 36px));
+  border-radius:var(--r-lg);padding:26px;
+  opacity:0;visibility:hidden;pointer-events:none;
+  transition:opacity .35s var(--ease),transform .35s var(--ease),visibility .35s;
+  display:grid;grid-template-columns:1.1fr 1.1fr 1.1fr 1.4fr;gap:26px;
+  z-index:5;
+}
+.nav-wrap.mega-open .mega.show{opacity:1;visibility:visible;pointer-events:auto;transform:translateX(-50%) translateY(0)}
+.mega h4{font-size:12px;letter-spacing:.12em;color:var(--ink-3);font-weight:600;margin-block-end:12px}
+.mega li a{
+  display:block;padding:8px 10px;border-radius:12px;font-size:14px;color:var(--ink-2);
+  transition:all .25s var(--ease);
+}
+.mega li a:hover{background:rgba(255,255,255,.07);color:#fff;padding-inline-start:16px}
+.mega-promo{
+  border-radius:var(--r-md);padding:20px;position:relative;overflow:hidden;
+  background:linear-gradient(140deg,rgba(71,123,255,.20),rgba(147,112,255,.12),transparent);
+  border:1px solid var(--stroke);
+  display:flex;flex-direction:column;justify-content:space-between;gap:14px;
+}
+.mega-promo b{font-size:16px;display:block}
+.mega-promo p{font-size:13px;color:var(--ink-2)}
+.mega-promo .mini-device{align-self:flex-end}
+
+/* کشوی موبایل */
+.scrim{
+  position:fixed;inset:0;z-index:108;background:rgba(4,5,8,.72);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  opacity:0;visibility:hidden;transition:.4s var(--ease);
+}
+.scrim.show{opacity:1;visibility:visible}
+#drawer{
+  position:fixed;inset-block:0;right:0;z-index:109;
+  width:min(86vw,360px);
+  transform:translateX(102%);
+  transition:transform .55s var(--ease);
+  background:linear-gradient(190deg,rgba(16,21,37,.96),rgba(8,9,13,.98));
+  backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);
+  border-inline-start:1px solid var(--stroke);
+  padding:22px;display:flex;flex-direction:column;gap:6px;overflow-y:auto;
+}
+#drawer.open{transform:translateX(0)}
+#drawer .d-head{display:flex;align-items:center;justify-content:space-between;margin-block-end:18px}
+#drawer nav a{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:15px 16px;border-radius:16px;font-size:15.5px;font-weight:500;color:var(--ink-2);
+  border:1px solid transparent;transition:all .3s var(--ease);
+}
+#drawer nav a:hover,#drawer nav a:active{background:rgba(255,255,255,.07);color:#fff;border-color:var(--stroke)}
+#drawer nav a svg{width:15px;height:15px;opacity:.45}
+#drawer .d-foot{margin-block-start:auto;padding-block-start:22px;border-block-start:1px solid var(--stroke);display:flex;gap:10px}
+#drawer .d-foot .icon-btn{border:1px solid var(--stroke);background:rgba(255,255,255,.04)}
+
+/* ===================================================================
+   ۴) دکمه‌ها
+   =================================================================== */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  padding:15px 30px;border-radius:var(--r-pill);
+  font-size:15px;font-weight:600;white-space:nowrap;
+  transition:transform .35s var(--ease),box-shadow .35s var(--ease),background .35s var(--ease);
+  will-change:transform;position:relative;overflow:hidden;
+}
+.btn svg{width:17px;height:17px}
+.btn-primary{
+  background:linear-gradient(135deg,var(--blue),var(--violet));
+  color:#fff;box-shadow:0 14px 40px rgba(71,123,255,.42),inset 0 1px 0 rgba(255,255,255,.3);
+}
+.btn-primary::before{
+  content:"";position:absolute;inset-block:0;inset-inline-start:-60%;width:45%;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.4),transparent);
+  transform:skewX(-18deg);transition:inset-inline-start .7s var(--ease);
+}
+.btn-primary:hover::before{inset-inline-start:120%}
+.btn-primary:hover{box-shadow:0 20px 56px rgba(71,123,255,.6),inset 0 1px 0 rgba(255,255,255,.4)}
+.btn-ghost{
+  background:rgba(255,255,255,.055);color:var(--ink-1);
+  border:1px solid var(--stroke-lit);
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+}
+.btn-ghost:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.4)}
+.btn-sm{padding:11px 20px;font-size:13.5px}
+
+/* ===================================================================
+   ۵) عنوان بخش‌ها
+   =================================================================== */
+.eyebrow{
+  display:inline-flex;align-items:center;gap:9px;
+  padding:7px 16px;border-radius:var(--r-pill);
+  font-size:12.5px;font-weight:600;color:var(--ink-2);letter-spacing:.04em;
+  background:rgba(255,255,255,.05);border:1px solid var(--stroke);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+}
+.eyebrow .dot{width:6px;height:6px;border-radius:50%;background:var(--blue);box-shadow:0 0 10px var(--blue);animation:pulse 2.2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.7)}}
+.sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:28px;margin-block-end:46px;flex-wrap:wrap}
+.sec-title{font-size:clamp(28px,4vw,46px);line-height:1.4}
+.sec-sub{color:var(--ink-2);font-size:clamp(14px,1.5vw,17px);font-weight:300;margin-block-start:10px;max-width:50ch}
+.grad-text{
+  background:linear-gradient(110deg,#fff 10%,var(--silver) 40%,var(--blue) 65%,var(--violet) 90%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  background-size:220% auto;animation:shine 7s linear infinite;
+}
+@keyframes shine{to{background-position:220% center}}
+
+/* ===================================================================
+   ۶) رندر CSS دستگاه‌ها (به‌جای تصویر استوک)
+   =================================================================== */
+.device{position:relative;transform-style:preserve-3d}
+.device .body{
+  position:relative;border-radius:14% / 7%;
+  background:linear-gradient(150deg,#3b4254,#13161f 28%,#0b0d13 55%,#272c3a 88%,#596074);
+  padding:3px;
+  box-shadow:0 50px 90px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.1),inset 0 0 14px rgba(255,255,255,.1);
+}
+.device .screen{
+  position:relative;overflow:hidden;border-radius:13% / 6.6%;height:100%;
+  background:
+    radial-gradient(120% 80% at 70% 10%,rgba(147,112,255,.65),transparent 55%),
+    radial-gradient(110% 90% at 20% 90%,rgba(71,123,255,.6),transparent 58%),
+    linear-gradient(160deg,#0d1020,#060810 60%,#121a33);
+}
+.device .screen::after{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(118deg,transparent 30%,rgba(255,255,255,.17) 45%,transparent 60%);
+}
+.device .island{
+  position:absolute;inset-block-start:2.6%;inset-inline:0;margin-inline:auto;
+  width:30%;height:3.4%;min-height:9px;border-radius:99px;background:#05060a;
+  box-shadow:inset 0 0 6px rgba(255,255,255,.12);
+}
+.device .btn-side{position:absolute;inset-inline-end:-2px;width:2px;border-radius:2px;background:linear-gradient(#6b7governance,#444a5c)}
+.phone-lg{width:clamp(230px,24vw,320px);aspect-ratio:9/19.3}
+.phone-lg .screen{padding:14% 9% 9%}
+.phone-md{width:150px;aspect-ratio:9/19.3}
+.tablet{width:210px;aspect-ratio:3/4.1}
+.tablet .body{border-radius:6% / 4.4%}
+.tablet .screen{border-radius:5.4% / 4%}
+.tablet .island{display:none}
+
+.watch{position:relative;width:clamp(190px,20vw,260px);aspect-ratio:1/1.22}
+.watch .case{
+  position:absolute;inset:0;border-radius:30% / 25%;
+  background:linear-gradient(145deg,#8e97ab,#2a2f3d 30%,#14171f 55%,#454c5e 80%,#aab3c6);
+  padding:7px;
+  box-shadow:0 50px 90px rgba(0,0,0,.7),inset 0 0 16px rgba(255,255,255,.18);
+}
+.watch .face{
+  height:100%;border-radius:27% / 22%;position:relative;overflow:hidden;
+  background:radial-gradient(90% 70% at 30% 20%,rgba(147,112,255,.55),transparent 60%),
+             radial-gradient(90% 80% at 80% 90%,rgba(71,123,255,.5),transparent 60%),#04050a;
+  display:grid;place-content:center;gap:2px;text-align:center;
+}
+.watch .face::after{content:"";position:absolute;inset:0;background:linear-gradient(120deg,transparent 35%,rgba(255,255,255,.2) 50%,transparent 62%)}
+.watch .t-time{font-size:clamp(26px,3.4vw,40px);font-weight:800;letter-spacing:-.02em;color:#fff;line-height:1}
+.watch .t-date{font-size:11px;color:#8fb0ff;font-weight:600}
+.watch .crown{
+  position:absolute;inset-inline-end:-7px;inset-block-start:28%;width:9px;height:42px;border-radius:5px;
+  background:linear-gradient(90deg,#9aa3b6,#30364a);box-shadow:0 3px 10px rgba(0,0,0,.6);
+}
+.watch .band{
+  position:absolute;inset-inline:22%;height:34%;border-radius:18px;
+  background:linear-gradient(180deg,#242938,#171b26);z-index:-1;
+}
+.watch .band.top{inset-block-start:-24%}
+.watch .band.bot{inset-block-end:-24%}
+
+.buds{position:relative;width:170px;aspect-ratio:1.18/1}
+.buds .case2{
+  position:absolute;inset:0;border-radius:24%;
+  background:linear-gradient(150deg,#fdfdff,#cfd5e4 45%,#8e95a8 75%,#eef1f8);
+  box-shadow:0 40px 70px rgba(0,0,0,.6),inset 0 -8px 20px rgba(0,0,0,.18);
+}
+.buds .line{position:absolute;inset-inline:6%;inset-block-start:33%;height:2px;background:rgba(0,0,0,.12);border-radius:2px}
+.buds .led{position:absolute;inset-inline-start:50%;inset-block-end:16%;width:7px;height:7px;border-radius:50%;background:var(--blue);box-shadow:0 0 12px var(--blue);transform:translateX(-50%)}
+
+.mini-device{width:74px;aspect-ratio:9/19.3}
+.mini-device .body{border-radius:18% / 8%;padding:2px}
+.mini-device .screen{border-radius:17% / 7.6%}
+
+.screen-ui{display:flex;flex-direction:column;gap:7px;height:100%;position:relative;z-index:2}
+.screen-ui .row{display:flex;gap:7px}
+.screen-ui i{
+  display:block;border-radius:9px;background:rgba(255,255,255,.16);
+  backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.14);flex:1;
+}
+.screen-ui i.tall{height:52px}
+.screen-ui i.mid{height:34px}
+.screen-ui i.sm{height:20px}
+.screen-ui i.accent{background:linear-gradient(135deg,rgba(71,123,255,.75),rgba(147,112,255,.6))}
+
+/* ===================================================================
+   ۷) هیرو
+   =================================================================== */
+#home{
+  min-height:100svh;display:flex;align-items:center;
+  padding-block:calc(var(--nav-h) + 70px) 70px;position:relative;overflow:hidden;
+}
+.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;align-items:center;gap:40px}
+.hero-copy{max-width:640px}
+.hero-h1{
+  font-size:clamp(32px,5.3vw,68px);font-weight:900;line-height:1.42;
+  letter-spacing:-.025em;margin-block:22px 20px;
+}
+.hero-h1 .w{display:inline-block;opacity:0;transform:translateY(26px) rotateX(-40deg);transform-origin:bottom}
+.hero-p{font-size:clamp(15px,1.7vw,19px);color:var(--ink-2);font-weight:300;line-height:2.1;max-width:48ch}
+.hero-cta{display:flex;gap:14px;margin-block-start:36px;flex-wrap:wrap}
+.hero-stats{display:flex;gap:34px;margin-block-start:52px;flex-wrap:wrap}
+.hero-stats b{display:block;font-size:clamp(20px,2.6vw,30px);font-weight:800;letter-spacing:-.02em}
+.hero-stats span{font-size:12.5px;color:var(--ink-3)}
+.hero-stage{position:relative;display:grid;place-items:center;min-height:min(78vh,620px);perspective:1400px}
+.stage-glow{
+  position:absolute;width:76%;aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(circle,rgba(71,123,255,.42),rgba(147,112,255,.22) 45%,transparent 70%);
+  filter:blur(45px);animation:breathe 7s ease-in-out infinite;
+}
+@keyframes breathe{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.14);opacity:1}}
+.stage-ring{
+  position:absolute;width:62%;aspect-ratio:1;border-radius:50%;
+  border:1px solid rgba(255,255,255,.10);
+  box-shadow:inset 0 0 70px rgba(71,123,255,.18);
+}
+.stage-ring.r2{width:82%;border-style:dashed;opacity:.5;animation:spin 46s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hero-phone{position:relative;z-index:3;animation:levitate 6.5s ease-in-out infinite;will-change:transform}
+@keyframes levitate{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-24px) rotate(1.4deg)}}
+.hero-reflect{
+  position:absolute;inset-block-end:-4%;inset-inline:22%;height:90px;
+  background:radial-gradient(ellipse at center,rgba(99,140,255,.3),transparent 70%);
+  filter:blur(24px);
+}
+.chip{
+  position:absolute;z-index:4;display:flex;align-items:center;gap:9px;
+  padding:11px 16px;border-radius:var(--r-pill);font-size:12.5px;font-weight:600;
+  background:rgba(16,21,37,.6);border:1px solid var(--stroke-lit);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  box-shadow:var(--shadow-soft);white-space:nowrap;
+}
+.chip .ic{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(135deg,var(--blue),var(--violet))}
+.chip .ic svg{width:15px;height:15px;color:#fff}
+.chip.c1{inset-block-start:12%;inset-inline-start:-4%;animation:levitate 7.5s ease-in-out infinite .4s}
+.chip.c2{inset-block-end:18%;inset-inline-end:-6%;animation:levitate 8.5s ease-in-out infinite .9s}
+.chip.c3{inset-block-end:4%;inset-inline-start:6%;animation:levitate 9s ease-in-out infinite 1.4s}
+.particles{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1}
+.particles i{
+  position:absolute;width:3px;height:3px;border-radius:50%;background:#9fc0ff;
+  opacity:.5;animation:rise linear infinite;
+}
+@keyframes rise{
+  0%{transform:translateY(0) scale(.5);opacity:0}
+  12%{opacity:.7}
+  100%{transform:translateY(-320px) scale(1.2);opacity:0}
+}
+.scroll-hint{
+  position:absolute;inset-block-end:26px;inset-inline-start:50%;transform:translateX(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--ink-3);font-size:11.5px;
+}
+.mouse{width:24px;height:38px;border-radius:14px;border:1.5px solid rgba(255,255,255,.3);position:relative}
+.mouse::after{content:"";position:absolute;inset-block-start:7px;inset-inline-start:50%;width:3px;height:7px;border-radius:2px;background:var(--blue);transform:translateX(-50%);animation:wheel 1.9s ease-in-out infinite}
+@keyframes wheel{0%,100%{opacity:0;transform:translate(-50%,0)}40%{opacity:1}70%{opacity:0;transform:translate(-50%,12px)}}
+
+/* ===================================================================
+   ۸) دسته‌بندی‌ها
+   =================================================================== */
+.cat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+.cat-card{
+  position:relative;border-radius:var(--r-lg);overflow:hidden;
+  min-height:420px;padding:26px;
+  display:flex;flex-direction:column;justify-content:flex-end;
+  transform-style:preserve-3d;transition:box-shadow .5s var(--ease),border-color .5s var(--ease);
+}
+.cat-card:hover{border-color:var(--stroke-lit);box-shadow:var(--shadow-deep),0 0 70px rgba(71,123,255,.22)}
+.cat-visual{
+  position:absolute;inset-block-start:0;inset-inline:0;height:66%;
+  display:grid;place-items:center;transition:transform .7s var(--ease);
+  transform:translateZ(30px);
+}
+.cat-card:hover .cat-visual{transform:translateZ(60px) scale(1.07)}
+.cat-halo{
+  position:absolute;width:70%;aspect-ratio:1;border-radius:50%;filter:blur(40px);opacity:.55;
+  background:radial-gradient(circle,var(--blue),transparent 68%);transition:opacity .6s var(--ease);
+}
+.cat-card:nth-child(2) .cat-halo{background:radial-gradient(circle,var(--violet),transparent 68%)}
+.cat-card:nth-child(3) .cat-halo{background:radial-gradient(circle,#5ad7ff,transparent 68%)}
+.cat-card:nth-child(4) .cat-halo{background:radial-gradient(circle,#ff87c3,transparent 68%)}
+.cat-card:hover .cat-halo{opacity:.9}
+.cat-meta{position:relative;z-index:3;transform:translateZ(45px)}
+.cat-meta h3{font-size:22px}
+.cat-meta p{font-size:13px;color:var(--ink-3);margin-block:6px 16px}
+.cat-link{
+  display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;color:var(--blue);
+  transition:gap .3s var(--ease)
+}
+.cat-card:hover .cat-link{gap:14px}
+.cat-link svg{width:15px;height:15px}
+.cat-count{
+  position:absolute;inset-block-start:20px;inset-inline-start:20px;z-index:4;
+  padding:6px 13px;border-radius:99px;font-size:11.5px;font-weight:600;color:var(--ink-2);
+  background:rgba(8,9,13,.55);border:1px solid var(--stroke);backdrop-filter:blur(12px);
+}
+
+/* ===================================================================
+   ۹) محصولات منتخب
+   =================================================================== */
+.prod-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+.prod-card{
+  position:relative;border-radius:var(--r-lg);padding:18px;
+  display:flex;flex-direction:column;
+  transform-style:preserve-3d;
+  transition:box-shadow .5s var(--ease),border-color .5s var(--ease);
+}
+.prod-card:hover{border-color:var(--stroke-lit);box-shadow:var(--shadow-deep),0 0 60px rgba(147,112,255,.2)}
+.prod-media{
+  position:relative;border-radius:var(--r-md);height:250px;
+  display:grid;place-items:center;overflow:hidden;
+  background:radial-gradient(90% 75% at 50% 15%,rgba(71,123,255,.20),transparent 65%),linear-gradient(170deg,rgba(255,255,255,.055),transparent);
+  border:1px solid rgba(255,255,255,.06);
+}
+.prod-media .device,.prod-media .watch,.prod-media .buds{
+  transition:transform .7s var(--ease);transform:translateZ(40px) scale(.96);
+}
+.prod-card:hover .prod-media .device,
+.prod-card:hover .prod-media .watch,
+.prod-card:hover .prod-media .buds{transform:translateZ(70px) scale(1.07) rotate(-2deg)}
+.tag{
+  position:absolute;inset-block-start:12px;inset-inline-end:12px;z-index:4;
+  padding:6px 12px;border-radius:99px;font-size:11.5px;font-weight:700;color:#fff;
+  background:linear-gradient(135deg,#ff4d6d,#ff8a4d);box-shadow:0 6px 18px rgba(255,77,109,.4);
+}
+.tag.new{background:linear-gradient(135deg,var(--blue),var(--violet));box-shadow:0 6px 18px rgba(71,123,255,.45)}
+.wish{
+  position:absolute;inset-block-start:12px;inset-inline-start:12px;z-index:4;
+  width:36px;height:36px;border-radius:50%;display:grid;place-items:center;
+  background:rgba(8,9,13,.55);border:1px solid var(--stroke);backdrop-filter:blur(12px);
+  color:var(--ink-2);transition:all .3s var(--ease);
+}
+.wish:hover{color:#ff6b8a;border-color:rgba(255,107,138,.5);transform:scale(1.1)}
+.wish.on{color:#ff4d6d;background:rgba(255,77,109,.16);border-color:rgba(255,77,109,.5)}
+.wish svg{width:17px;height:17px}
+.wish.on svg{fill:currentColor}
+.quick{
+  position:absolute;inset-block-end:12px;inset-inline:12px;z-index:4;
+  padding:11px;border-radius:14px;font-size:13px;font-weight:600;text-align:center;
+  background:rgba(16,21,37,.7);border:1px solid var(--stroke-lit);backdrop-filter:blur(16px);
+  opacity:0;transform:translateY(12px);transition:all .4s var(--ease);
+}
+.prod-card:hover .quick{opacity:1;transform:translateY(0)}
+.prod-body{padding:18px 4px 4px;display:flex;flex-direction:column;flex:1}
+.prod-body h3{font-size:16.5px;line-height:1.6}
+.prod-body .desc{font-size:12.5px;color:var(--ink-3);margin-block:7px 14px;line-height:1.9;min-height:46px}
+.specs{display:flex;flex-wrap:wrap;gap:6px;margin-block-end:16px}
+.specs span{
+  font-size:11px;padding:5px 10px;border-radius:9px;color:var(--ink-2);
+  background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.07);
+}
+.price-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-block-start:auto}
+.price .old{font-size:12px;color:var(--ink-3);text-decoration:line-through;display:block}
+.price .now{font-size:17px;font-weight:800;letter-spacing:-.01em}
+.price .now em{font-style:normal;font-size:12px;font-weight:500;color:var(--ink-3);margin-inline-start:4px}
+.add{
+  width:46px;height:46px;border-radius:16px;display:grid;place-items:center;flex-shrink:0;
+  background:linear-gradient(135deg,var(--blue),var(--violet));color:#fff;
+  box-shadow:0 10px 26px rgba(71,123,255,.4);transition:all .35s var(--ease);
+}
+.add:hover{transform:translateY(-3px) scale(1.05);box-shadow:0 16px 34px rgba(71,123,255,.6)}
+.add svg{width:20px;height:20px}
+
+/* ===================================================================
+   ۱۰) کمپین + اپل واچ
+   =================================================================== */
+.campaign{
+  position:relative;border-radius:var(--r-xl);overflow:hidden;
+  padding:clamp(34px,5vw,70px);
+  display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:30px;
+  background:linear-gradient(130deg,rgba(71,123,255,.22),rgba(147,112,255,.14) 45%,rgba(8,9,13,.6));
+  border:1px solid var(--stroke);
+}
+.campaign::before{
+  content:"";position:absolute;inset-block-start:-40%;inset-inline-end:-10%;
+  width:60%;aspect-ratio:1;border-radius:50%;filter:blur(90px);
+  background:radial-gradient(circle,rgba(147,112,255,.55),transparent 65%);
+}
+.campaign-copy{position:relative;z-index:2;max-width:540px}
+.campaign h2{font-size:clamp(26px,3.6vw,46px);line-height:1.45;margin-block:18px 16px}
+.campaign p{color:var(--ink-2);font-size:clamp(14px,1.5vw,17px);font-weight:300;line-height:2.1}
+.campaign-stage{position:relative;z-index:2;display:grid;place-items:center;min-height:360px;perspective:1200px}
+.timer{display:flex;gap:10px;margin-block-start:28px}
+.timer div{
+  min-width:64px;padding:11px 8px;border-radius:16px;text-align:center;
+  background:rgba(8,9,13,.45);border:1px solid var(--stroke);backdrop-filter:blur(14px);
+}
+.timer b{display:block;font-size:20px;font-weight:800;line-height:1.3}
+.timer span{font-size:10.5px;color:var(--ink-3)}
+
+.watch-sec{
+  position:relative;border-radius:var(--r-xl);overflow:hidden;
+  padding:clamp(34px,5vw,72px);
+  display:grid;grid-template-columns:.95fr 1.05fr;align-items:center;gap:36px;
+  background:radial-gradient(70% 90% at 25% 30%,rgba(147,112,255,.22),transparent 60%),linear-gradient(200deg,#0c0f1a,#07080d);
+  border:1px solid var(--stroke);
+}
+.watch-stage{position:relative;display:grid;place-items:center;min-height:400px;perspective:1200px}
+.watch-stage .watch{animation:levitate 7s ease-in-out infinite;z-index:2}
+.watch-feats{display:grid;gap:14px;margin-block-start:30px}
+.watch-feats li{display:flex;align-items:flex-start;gap:12px;font-size:14.5px;color:var(--ink-2)}
+.watch-feats .tick{
+  width:26px;height:26px;border-radius:9px;flex-shrink:0;display:grid;place-items:center;
+  background:linear-gradient(135deg,rgba(71,123,255,.3),rgba(147,112,255,.3));
+  border:1px solid var(--stroke-lit);color:#9fc0ff;
+}
+.watch-feats .tick svg{width:14px;height:14px}
+
+/* ===================================================================
+   ۱۱) برندها + اعتماد
+   =================================================================== */
+.marquee{position:relative;overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+.marquee-track{display:flex;gap:18px;width:max-content;animation:slide 32s linear infinite}
+.marquee:hover .marquee-track{animation-play-state:paused}
+@keyframes slide{to{transform:translateX(-50%)}}
+.brand-pill{
+  display:grid;place-items:center;min-width:190px;height:98px;border-radius:var(--r-md);
+  background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07);
+  color:var(--ink-3);font-size:21px;font-weight:700;letter-spacing:.02em;
+  filter:grayscale(1);opacity:.65;transition:all .45s var(--ease);
+}
+.brand-pill:hover{opacity:1;filter:grayscale(0);color:#fff;background:rgba(255,255,255,.08);border-color:var(--stroke-lit);transform:translateY(-4px)}
+.brand-pill svg{width:28px;height:28px;margin-inline-end:10px}
+
+.trust-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.trust-card{
+  border-radius:var(--r-md);padding:28px 24px;text-align:center;
+  transition:transform .45s var(--ease),border-color .45s var(--ease);
+}
+.trust-card:hover{transform:translateY(-6px);border-color:var(--stroke-lit)}
+.trust-ic{
+  width:56px;height:56px;border-radius:19px;margin:0 auto 18px;display:grid;place-items:center;
+  background:linear-gradient(140deg,rgba(71,123,255,.28),rgba(147,112,255,.2));
+  border:1px solid var(--stroke-lit);color:#b9ccff;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.2);
+}
+.trust-ic svg{width:25px;height:25px}
+.trust-card h3{font-size:16px}
+.trust-card p{font-size:12.5px;color:var(--ink-3);margin-block-start:8px;line-height:1.95}
+
+/* ===================================================================
+   ۱۲) فوتر
+   =================================================================== */
+footer{position:relative;margin-block-start:40px;border-block-start:1px solid var(--stroke);background:linear-gradient(180deg,transparent,rgba(16,21,37,.55))}
+.news{
+  border-radius:var(--r-lg);padding:clamp(26px,3.6vw,44px);
+  display:grid;grid-template-columns:1.1fr .9fr;align-items:center;gap:26px;
+  transform:translateY(-50%);margin-block-end:-40px;
+  background:linear-gradient(140deg,rgba(71,123,255,.2),rgba(147,112,255,.12),rgba(8,9,13,.75));
+}
+.news h3{font-size:clamp(20px,2.4vw,28px)}
+.news p{color:var(--ink-2);font-size:14px;font-weight:300;margin-block-start:8px}
+.news-form{display:flex;gap:10px;flex-wrap:wrap}
+.news-form input{
+  flex:1;min-width:190px;padding:15px 20px;border-radius:var(--r-pill);
+  background:rgba(8,9,13,.55);border:1px solid var(--stroke-lit);color:#fff;font:inherit;font-size:14px;
+  transition:border-color .3s var(--ease);
+}
+.news-form input::placeholder{color:var(--ink-3)}
+.news-form input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 4px rgba(71,123,255,.15)}
+.f-grid{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:34px;padding-block:20px 50px}
+.f-about p{font-size:13.5px;color:var(--ink-3);line-height:2.1;margin-block:16px 20px;max-width:40ch}
+.f-col h4{font-size:14.5px;margin-block-end:18px}
+.f-col li{margin-block-end:11px}
+.f-col a{font-size:13.5px;color:var(--ink-3);transition:all .3s var(--ease);display:inline-block}
+.f-col a:hover{color:#fff;transform:translateX(-5px)}
+.socials{display:flex;gap:10px}
+.socials a{
+  width:42px;height:42px;border-radius:14px;display:grid;place-items:center;color:var(--ink-2);
+  background:rgba(255,255,255,.05);border:1px solid var(--stroke);transition:all .35s var(--ease);
+}
+.socials a:hover{color:#fff;background:linear-gradient(135deg,var(--blue),var(--violet));border-color:transparent;transform:translateY(-4px)}
+.socials svg{width:19px;height:19px}
+.f-bottom{
+  border-block-start:1px solid var(--stroke);padding-block:22px 34px;
+  display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;
+  font-size:12.5px;color:var(--ink-3);
+}
+.f-bottom .note{font-size:11.5px;opacity:.75}
+
+/* ===================================================================
+   ۱۳) نمای سریع
+   =================================================================== */
+#quickview{
+  position:fixed;inset:0;z-index:130;display:grid;place-items:center;padding:20px;
+  background:rgba(4,5,8,.78);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  opacity:0;visibility:hidden;transition:.4s var(--ease);
+}
+#quickview.show{opacity:1;visibility:visible}
+.qv-panel{
+  width:min(900px,100%);max-height:88svh;overflow:auto;border-radius:var(--r-lg);
+  padding:28px;display:grid;grid-template-columns:.9fr 1.1fr;gap:28px;align-items:center;
+  transform:scale(.94) translateY(16px);transition:transform .45s var(--ease);
+}
+#quickview.show .qv-panel{transform:scale(1) translateY(0)}
+.qv-media{border-radius:var(--r-md);min-height:300px;display:grid;place-items:center;background:radial-gradient(80% 70% at 50% 20%,rgba(71,123,255,.22),transparent 65%),rgba(255,255,255,.04)}
+.qv-close{position:absolute;inset-block-start:16px;inset-inline-start:16px;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.08);border:1px solid var(--stroke)}
+.qv-body h3{font-size:24px}
+.qv-body .desc{color:var(--ink-2);font-size:14px;margin-block:12px 18px;line-height:2.1}
+
+/* ===================================================================
+   ۱۴) اعلان سبد خرید
+   =================================================================== */
+#toast{
+  position:fixed;inset-block-end:24px;inset-inline-start:24px;z-index:140;
+  display:flex;align-items:center;gap:12px;padding:14px 20px;border-radius:var(--r-pill);
+  background:rgba(16,21,37,.9);border:1px solid var(--stroke-lit);backdrop-filter:blur(20px);
+  box-shadow:var(--shadow-deep);font-size:13.5px;font-weight:500;
+  transform:translateY(130%);transition:transform .5s var(--ease);
+}
+#toast.show{transform:translateY(0)}
+#toast .ok{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#2ee6a8,#15b37c);color:#04130d}
+#toast .ok svg{width:15px;height:15px;stroke-width:3}
+
+/* ===================================================================
+   ۱۵) انیمیشن ورود با اسکرول
+   =================================================================== */
+.reveal{opacity:0;transform:translateY(30px);transition:opacity .95s var(--ease),transform .95s var(--ease)}
+.reveal.in{opacity:1;transform:none}
+.reveal[data-d="1"]{transition-delay:.09s}
+.reveal[data-d="2"]{transition-delay:.18s}
+.reveal[data-d="3"]{transition-delay:.27s}
+.reveal[data-d="4"]{transition-delay:.36s}
+
+/* ===================================================================
+   ۱۶) ریسپانسیو — موبایل‌اول واقعی
+   =================================================================== */
+@media (max-width:1180px){
+  .cat-grid,.prod-grid,.trust-grid{grid-template-columns:repeat(2,1fr)}
+  .menu a,.menu button.m-link{padding-inline:11px;font-size:13.5px}
+  .f-grid{grid-template-columns:1fr 1fr;gap:28px}
+}
+@media (max-width:960px){
+  .menu,.brand-name small{display:none}
+  .burger{display:grid}
+  .nav{padding-inline:14px 8px}
+  .hero-grid{grid-template-columns:1fr;gap:16px;text-align:center}
+  .hero-copy{margin-inline:auto}
+  .hero-p{margin-inline:auto}
+  .hero-cta,.hero-stats{justify-content:center}
+  .hero-stage{min-height:460px;order:-1;margin-block-end:10px}
+  .chip.c1{inset-inline-start:0}
+  .chip.c2{inset-inline-end:0}
+  .chip.c3{display:none}
+  .scroll-hint{display:none}
+  .campaign,.watch-sec{grid-template-columns:1fr;text-align:center}
+  .campaign-copy{margin-inline:auto}
+  .campaign-stage,.watch-stage{min-height:300px;order:-1}
+  .watch-feats li{text-align:start}
+  .timer{justify-content:center}
+  .news{grid-template-columns:1fr;text-align:center;transform:translateY(-36px)}
+  .qv-panel{grid-template-columns:1fr;padding:22px}
+  #home{min-height:auto;padding-block:calc(var(--nav-h) + 48px) 54px}
+}
+@media (max-width:620px){
+  :root{--nav-h:60px}
+  .wrap{width:calc(100% - 28px)}
+  .section{padding-block:60px}
+  .cat-grid,.prod-grid,.trust-grid,.f-grid{grid-template-columns:1fr}
+  .cat-card{min-height:340px}
+  .prod-media{height:220px}
+  .sec-head{margin-block-end:30px}
+  .sec-head .btn{width:100%}
+  .hero-cta .btn{width:100%}
+  .hero-stats{gap:22px;justify-content:space-between;width:100%}
+  .chip{padding:9px 13px;font-size:11.5px}
+  .brand-pill{min-width:150px;height:86px;font-size:18px}
+  .f-bottom{flex-direction:column;text-align:center}
+  #toast{inset-inline:16px;inset-block-end:16px}
+  .news-form input{min-width:100%}
+  .news-form .btn{width:100%}
+}
+@media (max-width:420px){
+  .hero-stats{gap:14px}
+  .hero-stats b{font-size:19px}
+}
+
+/* ===================================================================
+   ۱۷) احترام به prefers-reduced-motion
+   =================================================================== */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{
+    animation-duration:.001ms !important;animation-iteration-count:1 !important;
+    transition-duration:.001ms !important;scroll-behavior:auto !important;
+  }
+  .reveal{opacity:1 !important;transform:none !important}
+  .hero-h1 .w{opacity:1 !important;transform:none !important}
+}
+</style>
+</head>
+
+<body>
+<div class="progress" id="progress"></div>
+<div class="grid-bg"></div>
+<div class="ambient"><span class="orb a"></span><span class="orb b"></span><span class="orb c"></span></div>
+
+<!-- ============================ ناوبری شناور ============================ -->
+<header class="nav-wrap" id="navWrap">
+  <nav class="nav glass" aria-label="ناوبری اصلی">
+    <a href="#home" class="brand" aria-label="نوین، صفحه اصلی">
+      <span class="brand-mark"><span>ن</span></span>
+      <span class="brand-name">نوین<small>NOVIN TECH</small></span>
+    </a>
+
+    <ul class="menu">
+      <li><a href="#home">خانه</a></li>
+      <li>
+        <button class="m-link" data-mega="mega-mobile" aria-haspopup="true" aria-expanded="false">
+          موبایل
+          <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+      </li>
+      <li><a href="#categories">تبلت</a></li>
+      <li>
+        <button class="m-link" data-mega="mega-watch" aria-haspopup="true" aria-expanded="false">
+          اپل واچ
+          <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+      </li>
+      <li><a href="#watch">ساعت هوشمند</a></li>
+      <li><a href="#categories">لوازم جانبی</a></li>
+      <li><a href="#offers" class="hot">پیشنهادهای ویژه</a></li>
+    </ul>
+
+    <div class="nav-actions">
+      <button class="icon-btn" aria-label="جست‌وجو">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
+      </button>
+      <button class="icon-btn" aria-label="حساب کاربری">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>
+      </button>
+      <button class="icon-btn" aria-label="علاقه‌مندی‌ها">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-7.5-9.4A4.1 4.1 0 0 1 12 8a4.1 4.1 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20Z"/></svg>
+        <span class="badge" id="wishCount">۳</span>
+      </button>
+      <button class="icon-btn" aria-label="سبد خرید">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14l-1.2 12.1a2 2 0 0 1-2 1.9H8.2a2 2 0 0 1-2-1.9Z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>
+        <span class="badge" id="cartCount">۲</span>
+      </button>
+      <button class="icon-btn burger" id="burger" aria-label="منو" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+      </button>
+    </div>
+  </nav>
+
+  <!-- مگا منو: موبایل -->
+  <div class="mega glass" id="mega-mobile">
+    <div>
+      <h4>برند</h4>
+      <ul>
+        <li><a href="#offers">اپل · iPhone</a></li>
+        <li><a href="#offers">سامسونگ · Galaxy</a></li>
+        <li><a href="#offers">شیائومی</a></li>
+        <li><a href="#offers">گوگل · Pixel</a></li>
+        <li><a href="#offers">هواوی</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>محدوده قیمت</h4>
+      <ul>
+        <li><a href="#offers">تا ۱۰ میلیون تومان</a></li>
+        <li><a href="#offers">۱۰ تا ۳۰ میلیون تومان</a></li>
+        <li><a href="#offers">۳۰ تا ۶۰ میلیون تومان</a></li>
+        <li><a href="#offers">بالای ۶۰ میلیون تومان</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>ویژه</h4>
+      <ul>
+        <li><a href="#offers">پرچم‌داران ۲۰۲۶</a></li>
+        <li><a href="#offers">تازه‌رسیده‌ها</a></li>
+        <li><a href="#offers">پرفروش‌ترین‌ها</a></li>
+        <li><a href="#offers">دوربین حرفه‌ای</a></li>
+      </ul>
+    </div>
+    <div class="mega-promo">
+      <div>
+        <b>پرچم‌دار فصل</b>
+        <p>تجربه‌ای تازه از سرعت، دوربین و طراحی. با گارانتی اصالت نوین.</p>
+      </div>
+      <div class="mini-device device">
+        <div class="body"><div class="screen"><span class="island"></span></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- مگا منو: اپل واچ -->
+  <div class="mega glass" id="mega-watch">
+    <div>
+      <h4>سری</h4>
+      <ul>
+        <li><a href="#watch">Apple Watch Ultra</a></li>
+        <li><a href="#watch">Apple Watch Series</a></li>
+        <li><a href="#watch">Apple Watch SE</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>اندازه بدنه</h4>
+      <ul>
+        <li><a href="#watch">۴۱ میلی‌متر</a></li>
+        <li><a href="#watch">۴۵ میلی‌متر</a></li>
+        <li><a href="#watch">۴۹ میلی‌متر</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>بند و لوازم</h4>
+      <ul>
+        <li><a href="#categories">بند اسپرت</a></li>
+        <li><a href="#categories">بند میلانس</a></li>
+        <li><a href="#categories">محافظ صفحه</a></li>
+        <li><a href="#categories">شارژر مغناطیسی</a></li>
+      </ul>
+    </div>
+    <div class="mega-promo">
+      <div>
+        <b>همراه هوشمند روزهای شما</b>
+        <p>سلامت، تمرین و اعلان‌ها؛ همه روی مچ دست.</p>
+      </div>
+      <div class="watch" style="width:86px;align-self:flex-end">
+        <span class="band top"></span><span class="band bot"></span>
+        <div class="case"><div class="face"><span class="t-time" style="font-size:16px">۰۹:۴۱</span></div></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ============================ کشوی موبایل ============================ -->
+<div class="scrim" id="scrim"></div>
+<aside id="drawer" aria-label="منوی موبایل">
+  <div class="d-head">
+    <span class="brand">
+      <span class="brand-mark"><span>ن</span></span>
+      <span class="brand-name">نوین</span>
+    </span>
+    <button class="icon-btn" id="closeDrawer" aria-label="بستن منو">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+  <nav>
+    <a href="#home">خانه <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg></a>
+    <a href="#categories">موبایل <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg></a>
+    <a href="#categories">تبلت <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg></a>
+    <a href="#watch">اپل واچ <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg></a>
+    <a href="#watch">ساعت هوشمند <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg></a>
+    <a href="#categories">لوازم جانبی <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg></a>
+    <a href="#offers">پیشنهادهای ویژه <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg></a>
+  </nav>
+  <div class="d-foot">
+    <button class="icon-btn" aria-label="جست‌وجو"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg></button>
+    <button class="icon-btn" aria-label="حساب کاربری"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg></button>
+    <button class="icon-btn" aria-label="علاقه‌مندی‌ها"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-7.5-9.4A4.1 4.1 0 0 1 12 8a4.1 4.1 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20Z"/></svg></button>
+    <button class="icon-btn" aria-label="سبد خرید"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14l-1.2 12.1a2 2 0 0 1-2 1.9H8.2a2 2 0 0 1-2-1.9Z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg></button>
+  </div>
+</aside>
+
+<main>
+<!-- ============================ هیرو ============================ -->
+<section id="home">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <span class="eyebrow reveal"><span class="dot"></span>نسل تازه‌ی فناوری · زمستان ۱۴۰۵</span>
+      <h1 class="hero-h1" id="heroTitle">فراتر از یک انتخاب، تجربه‌ای متفاوت از تکنولوژی</h1>
+      <p class="hero-p reveal" data-d="2">جدیدترین دنیای موبایل، تبلت و ساعت‌های هوشمند را با تجربه‌ای متفاوت کشف کنید.</p>
+      <div class="hero-cta reveal" data-d="3">
+        <a href="#offers" class="btn btn-primary magnetic">
+          مشاهده محصولات
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg>
+        </a>
+        <a href="#categories" class="btn btn-ghost magnetic">
+          کشف جدیدترین‌ها
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5l3 2"/></svg>
+        </a>
+      </div>
+      <div class="hero-stats reveal" data-d="4">
+        <div><b>+۱۲۰٬۰۰۰</b><span>مشتری راضی</span></div>
+        <div><b>۱۸ ماه</b><span>گارانتی رسمی</span></div>
+        <div><b>۲۴ ساعته</b><span>ارسال سریع</span></div>
+      </div>
+    </div>
+
+    <div class="hero-stage" id="heroStage">
+      <div class="particles" id="particles"></div>
+      <span class="stage-glow"></span>
+      <span class="stage-ring"></span>
+      <span class="stage-ring r2"></span>
+      <div class="hero-phone device phone-lg" data-parallax="22">
+        <div class="body">
+          <div class="screen">
+            <span class="island"></span>
+            <div class="screen-ui">
+              <div class="row"><i class="accent tall"></i><i class="tall"></i></div>
+              <div class="row"><i class="mid"></i><i class="mid"></i><i class="accent mid"></i></div>
+              <div class="row"><i class="sm"></i><i class="sm"></i></div>
+              <div class="row"><i class="tall"></i><i class="accent tall"></i></div>
+              <div class="row"><i class="sm"></i><i class="sm"></i><i class="sm"></i></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <span class="hero-reflect"></span>
+
+      <div class="chip c1" data-parallax="40">
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7Z"/></svg></span>
+        پردازش فوق‌سریع
+      </div>
+      <div class="chip c2" data-parallax="55">
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="4"/><path d="M4 8h3l1.6-2h6.8L17 8h3v11H4Z"/></svg></span>
+        دوربین سینمایی
+      </div>
+      <div class="chip c3" data-parallax="34">
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.5 11 15l4-5"/><path d="M12 3 4 6v6c0 5 3.4 8.2 8 9 4.6-.8 8-4 8-9V6Z"/></svg></span>
+        ضمانت اصالت کالا
+      </div>
+    </div>
+  </div>
+
+  <div class="scroll-hint"><span class="mouse"></span><span>اسکرول کنید</span></div>
+</section>
+
+<!-- ============================ دسته‌بندی‌ها ============================ -->
+<section class="section" id="categories">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="reveal">
+        <span class="eyebrow"><span class="dot"></span>دسته‌بندی‌ها</span>
+        <h2 class="sec-title" style="margin-block-start:16px">دنیای <span class="grad-text">محصولات نوین</span></h2>
+        <p class="sec-sub">از پرچم‌داران موبایل تا ساعت‌های هوشمند و لوازم جانبی اورجینال؛ همه با ضمانت اصالت.</p>
+      </div>
+      <a href="#offers" class="btn btn-ghost btn-sm reveal" data-d="1">همه دسته‌بندی‌ها</a>
+    </div>
+
+    <div class="cat-grid">
+      <article class="cat-card glass tilt reveal">
+        <span class="cat-count">+۲۴۰ محصول</span>
+        <div class="cat-visual">
+          <span class="cat-halo"></span>
+          <div class="device phone-md">
+            <div class="body"><div class="screen"><span class="island"></span></div></div>
+          </div>
+        </div>
+        <div class="cat-meta">
+          <h3>موبایل</h3>
+          <p>پرچم‌داران روز دنیا با قدرت پردازش و دوربین حرفه‌ای.</p>
+          <span class="cat-link">مشاهده موبایل‌ها
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg>
+          </span>
+        </div>
+      </article>
+
+      <article class="cat-card glass tilt reveal" data-d="1">
+        <span class="cat-count">+۹۰ محصول</span>
+        <div class="cat-visual">
+          <span class="cat-halo"></span>
+          <div class="device tablet">
+            <div class="body"><div class="screen"></div></div>
+          </div>
+        </div>
+        <div class="cat-meta">
+          <h3>تبلت</h3>
+          <p>نمایشگر بزرگ و قلم دقیق، برای کار و خلاقیت در حرکت.</p>
+          <span class="cat-link">مشاهده تبلت‌ها
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg>
+          </span>
+        </div>
+      </article>
+
+      <article class="cat-card glass tilt reveal" data-d="2">
+        <span class="cat-count">+۶۵ محصول</span>
+        <div class="cat-visual">
+          <span class="cat-halo"></span>
+          <div class="watch" style="width:132px">
+            <span class="band top"></span><span class="band bot"></span>
+            <div class="case"><div class="face"><span class="t-time" style="font-size:22px">۰۹:۴۱</span><span class="t-date">پنجشنبه</span></div></div>
+            <span class="crown"></span>
+          </div>
+        </div>
+        <div class="cat-meta">
+          <h3>اپل واچ</h3>
+          <p>سلامت، تمرین و اعلان‌ها؛ در ظریف‌ترین شکل ممکن.</p>
+          <span class="cat-link">مشاهده اپل واچ
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg>
+          </span>
+        </div>
+      </article>
+
+      <article class="cat-card glass tilt reveal" data-d="3">
+        <span class="cat-count">+۳۲۰ محصول</span>
+        <div class="cat-visual">
+          <span class="cat-halo"></span>
+          <div class="buds">
+            <div class="case2"><span class="line"></span><span class="led"></span></div>
+          </div>
+        </div>
+        <div class="cat-meta">
+          <h3>لوازم جانبی</h3>
+          <p>هندزفری، شارژر، محافظ و بند؛ همه اورجینال و تضمین‌شده.</p>
+          <span class="cat-link">مشاهده لوازم جانبی
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg>
+          </span>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ محصولات منتخب ============================ -->
+<section class="section" id="offers">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="reveal">
+        <span class="eyebrow"><span class="dot"></span>پیشنهادهای ویژه</span>
+        <h2 class="sec-title" style="margin-block-start:16px">محصولات <span class="grad-text">منتخب</span></h2>
+        <p class="sec-sub">جدیدترین فناوری‌ها، برای تجربه‌ای متفاوت</p>
+      </div>
+      <a href="#campaign" class="btn btn-ghost btn-sm reveal" data-d="1">مشاهده همه محصولات</a>
+    </div>
+
+    <div class="prod-grid">
+      <!-- محصول ۱ -->
+      <article class="prod-card glass tilt reveal"
+        data-name="iPhone 17 Pro Max"
+        data-desc="پرچم‌دار اپل با بدنه تیتانیومی، نمایشگر پرو موشن و سیستم دوربین حرفه‌ای برای ثبت لحظه‌های سینمایی."
+        data-price="۸۹٬۷۰۰٬۰۰۰ تومان" data-type="phone">
+        <div class="prod-media">
+          <span class="tag">٪۱۲ تخفیف</span>
+          <button class="wish" aria-label="افزودن به علاقه‌مندی‌ها"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-7.5-9.4A4.1 4.1 0 0 1 12 8a4.1 4.1 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20Z"/></svg></button>
+          <div class="device phone-md">
+            <div class="body"><div class="screen"><span class="island"></span></div></div>
+          </div>
+          <button class="quick">نمای سریع</button>
+        </div>
+        <div class="prod-body">
+          <h3>iPhone 17 Pro Max</h3>
+          <p class="desc">بدنه تیتانیومی، نمایشگر پرو موشن و دوربین سه‌گانه حرفه‌ای.</p>
+          <div class="specs"><span>۲۵۶ گیگابایت</span><span>۶.۹ اینچ</span><span>۵G</span></div>
+          <div class="price-row">
+            <div class="price">
+              <span class="old">۱۰۱٬۹۰۰٬۰۰۰</span>
+              <span class="now">۸۹٬۷۰۰٬۰۰۰<em>تومان</em></span>
+            </div>
+            <button class="add" aria-label="افزودن به سبد خرید">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v10M7 12h10"/></svg>
+            </button>
+          </div>
+        </div>
+      </article>
+
+      <!-- محصول ۲ -->
+      <article class="prod-card glass tilt reveal" data-d="1"
+        data-name="Samsung Galaxy S Series"
+        data-desc="نمایشگر داینامیک آمولد، باتری پرظرفیت و دوربین چندگانه با زوم اپتیکال برای عکاسی در هر شرایط نوری."
+        data-price="۶۲٬۴۰۰٬۰۰۰ تومان" data-type="phone">
+        <div class="prod-media">
+          <span class="tag new">جدید</span>
+          <button class="wish" aria-label="افزودن به علاقه‌مندی‌ها"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-7.5-9.4A4.1 4.1 0 0 1 12 8a4.1 4.1 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20Z"/></svg></button>
+          <div class="device phone-md">
+            <div class="body"><div class="screen"><span class="island"></span></div></div>
+          </div>
+          <button class="quick">نمای سریع</button>
+        </div>
+        <div class="prod-body">
+          <h3>Samsung Galaxy S Series</h3>
+          <p class="desc">نمایشگر داینامیک آمولد با روشنایی بالا و زوم اپتیکال.</p>
+          <div class="specs"><span>۲۵۶ گیگابایت</span><span>۱۲ گیگ رم</span><span>۱۲۰ هرتز</span></div>
+          <div class="price-row">
+            <div class="price">
+              <span class="now">۶۲٬۴۰۰٬۰۰۰<em>تومان</em></span>
+            </div>
+            <button class="add" aria-label="افزودن به سبد خرید">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v10M7 12h10"/></svg>
+            </button>
+          </div>
+        </div>
+      </article>
+
+      <!-- محصول ۳ -->
+      <article class="prod-card glass tilt reveal" data-d="2"
+        data-name="iPad Pro"
+        data-desc="نمایشگر بزرگ و دقیق، پشتیبانی از قلم و کیبورد؛ انتخابی حرفه‌ای برای طراحی، یادداشت‌برداری و کار روزمره."
+        data-price="۷۴٬۲۰۰٬۰۰۰ تومان" data-type="tablet">
+        <div class="prod-media">
+          <span class="tag">٪۸ تخفیف</span>
+          <button class="wish" aria-label="افزودن به علاقه‌مندی‌ها"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-7.5-9.4A4.1 4.1 0 0 1 12 8a4.1 4.1 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20Z"/></svg></button>
+          <div class="device tablet" style="width:138px">
+            <div class="body"><div class="screen"></div></div>
+          </div>
+          <button class="quick">نمای سریع</button>
+        </div>
+        <div class="prod-body">
+          <h3>iPad Pro</h3>
+          <p class="desc">نمایشگر حیره‌کننده و عملکردی سریع برای طراحی و کار حرفه‌ای.</p>
+          <div class="specs"><span>۲۵۶ گیگابایت</span><span>۱۱ اینچ</span><span>Wi‑Fi</span></div>
+          <div class="price-row">
+            <div class="price">
+              <span class="old">۸۰٬۶۰۰٬۰۰۰</span>
+              <span class="now">۷۴٬۲۰۰٬۰۰۰<em>تومان</em></span>
+            </div>
+            <button class="add" aria-label="افزودن به سبد خرید">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v10M7 12h10"/></svg>
+            </button>
+          </div>
+        </div>
+      </article>
+
+      <!-- محصول ۴ -->
+      <article class="prod-card glass tilt reveal" data-d="3"
+        data-name="Apple Watch Ultra"
+        data-desc="ساعت هوشمند مقاوم با نمایشگر روشن، پایش دقیق فعالیت و باتری بادوام برای ورزش و ماجراجویی."
+        data-price="۴۸٬۹۰۰٬۰۰۰ تومان" data-type="watch">
+        <div class="prod-media">
+          <span class="tag new">پرفروش</span>
+          <button class="wish" aria-label="افزودن به علاقه‌مندی‌ها"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-7.5-9.4A4.1 4.1 0 0 1 12 8a4.1 4.1 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20Z"/></svg></button>
+          <div class="watch" style="width:132px">
+            <span class="band top"></span><span class="band bot"></span>
+            <div class="case"><div class="face"><span class="t-time" style="font-size:22px">۰۹:۴۱</span><span class="t-date">فعالیت</span></div></div>
+            <span class="crown"></span>
+          </div>
+          <button class="quick">نمای سریع</button>
+        </div>
+        <div class="prod-body">
+          <h3>Apple Watch Ultra</h3>
+          <p class="desc">بدنه مقاوم، پایش دقیق فعالیت و نمایشگر بسیار روشن.</p>
+          <div class="specs"><span>۴۹ میلی‌متر</span><span>GPS</span><span>ضد آب</span></div>
+          <div class="price-row">
+            <div class="price">
+              <span class="now">۴۸٬۹۰۰٬۰۰۰<em>تومان</em></span>
+            </div>
+            <button class="add" aria-label="افزودن به سبد خرید">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v10M7 12h10"/></svg>
+            </button>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ کمپین ویژه ============================ -->
+<section class="section" id="campaign">
+  <div class="wrap">
+    <div class="campaign reveal">
+      <div class="campaign-copy">
+        <span class="eyebrow"><span class="dot"></span>کمپین محدود نوین</span>
+        <h2>قدرت تکنولوژی<br><span class="grad-text">در دستان شماست</span></h2>
+        <p>با جدیدترین محصولات دنیای دیجیتال، آینده را تجربه کنید. فرصت این پیشنهاد محدود است.</p>
+        <div class="timer" aria-label="زمان باقی‌مانده پیشنهاد">
+          <div><b id="days">۰۲</b><span>روز</span></div>
+          <div><b id="hours">۱۴</b><span>ساعت</span></div>
+          <div><b id="minutes">۳۸</b><span>دقیقه</span></div>
+          <div><b id="seconds">۲۱</b><span>ثانیه</span></div>
+        </div>
+        <a href="#offers" class="btn btn-primary magnetic" style="margin-block-start:28px">
+          مشاهده محصولات ویژه
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg>
+        </a>
+      </div>
+      <div class="campaign-stage">
+        <span class="stage-glow"></span>
+        <span class="stage-ring r2"></span>
+        <div class="device phone-lg" style="width:230px;transform:rotate(8deg)">
+          <div class="body">
+            <div class="screen">
+              <span class="island"></span>
+              <div class="screen-ui" style="padding:15% 9% 9%">
+                <div class="row"><i class="accent tall"></i><i class="tall"></i></div>
+                <div class="row"><i class="mid"></i><i class="accent mid"></i></div>
+                <div class="row"><i class="tall"></i><i class="tall"></i></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ تجربه اپل واچ ============================ -->
+<section class="section" id="watch">
+  <div class="wrap">
+    <div class="watch-sec reveal">
+      <div class="watch-stage">
+        <span class="stage-glow"></span>
+        <span class="stage-ring"></span>
+        <div class="watch">
+          <span class="band top"></span><span class="band bot"></span>
+          <div class="case">
+            <div class="face">
+              <span class="t-time">۰۹:۴۱</span>
+              <span class="t-date">پنجشنبه، ۱۲ آذر</span>
+            </div>
+          </div>
+          <span class="crown"></span>
+        </div>
+      </div>
+      <div>
+        <span class="eyebrow"><span class="dot"></span>Apple Watch Experience</span>
+        <h2 class="sec-title" style="margin-block-start:18px">همراه هوشمند<br><span class="grad-text">لحظه‌های شما</span></h2>
+        <p class="sec-sub">سلامت، تمرین، ارتباط و زمان؛ در محصولی که برای تمام لحظه‌های روز طراحی شده است.</p>
+        <ul class="watch-feats">
+          <li><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m5 12 4 4L19 6"/></svg></span>پایش فعالیت و شاخص‌های سلامتی در طول شبانه‌روز</li>
+          <li><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m5 12 4 4L19 6"/></svg></span>نمایشگر روشن و خوانا برای فضای باز</li>
+          <li><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m5 12 4 4L19 6"/></svg></span>طراحی مقاوم با بندهای قابل تعویض</li>
+        </ul>
+        <a href="#offers" class="btn btn-primary magnetic" style="margin-block-start:30px">
+          مشاهده ساعت‌های هوشمند
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ برندها ============================ -->
+<section class="section" id="brands">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="reveal">
+        <span class="eyebrow"><span class="dot"></span>برندهای معتبر</span>
+        <h2 class="sec-title" style="margin-block-start:16px">بهترین‌های <span class="grad-text">دنیای فناوری</span></h2>
+      </div>
+    </div>
+  </div>
+  <div class="marquee reveal">
+    <div class="marquee-track">
+      <div class="brand-pill">Apple</div>
+      <div class="brand-pill">Samsung</div>
+      <div class="brand-pill">Xiaomi</div>
+      <div class="brand-pill">Google</div>
+      <div class="brand-pill">Huawei</div>
+      <div class="brand-pill">Apple</div>
+      <div class="brand-pill">Samsung</div>
+      <div class="brand-pill">Xiaomi</div>
+      <div class="brand-pill">Google</div>
+      <div class="brand-pill">Huawei</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ مزایای خرید ============================ -->
+<section class="section" id="trust">
+  <div class="wrap">
+    <div class="trust-grid">
+      <article class="trust-card glass reveal">
+        <span class="trust-ic">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.4 8.2 8 9 4.6-.8 8-4 8-9V6Z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></svg>
+        </span>
+        <h3>ضمانت اصالت کالا</h3>
+        <p>تمام محصولات با ضمانت اصالت و سلامت فیزیکی عرضه می‌شوند.</p>
+      </article>
+      <article class="trust-card glass reveal" data-d="1">
+        <span class="trust-ic">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h11v10H3Z"/><path d="M14 10h4l3 3v4h-7Z"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg>
+        </span>
+        <h3>ارسال سریع و مطمئن</h3>
+        <p>بسته‌بندی ایمن و تحویل سریع سفارش در تهران و سراسر ایران.</p>
+      </article>
+      <article class="trust-card glass reveal" data-d="2">
+        <span class="trust-ic">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h3"/></svg>
+        </span>
+        <h3>پرداخت امن</h3>
+        <p>پرداخت از درگاه معتبر با حفاظت کامل از اطلاعات تراکنش.</p>
+      </article>
+      <article class="trust-card glass reveal" data-d="3">
+        <span class="trust-ic">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13v-2a8 8 0 0 1 16 0v2"/><path d="M4 13h3v6H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 1-2ZM20 13h-3v6h2a2 2 0 0 0 2-2v-2a2 2 0 0 0-1-2Z"/><path d="M17 19c-1 2-3 2-5 2"/></svg>
+        </span>
+        <h3>پشتیبانی تخصصی</h3>
+        <p>مشاوره پیش از خرید و پاسخ‌گویی تخصصی در تمام مراحل سفارش.</p>
+      </article>
+    </div>
+  </div>
+</section>
+</main>
+
+<!-- ============================ فوتر ============================ -->
+<footer>
+  <div class="wrap">
+    <div class="news glass reveal">
+      <div>
+        <h3>از تازه‌های تکنولوژی باخبر شوید</h3>
+        <p>خبر محصولات جدید و پیشنهادهای اختصاصی را زودتر دریافت کنید.</p>
+      </div>
+      <form class="news-form" id="newsletter">
+        <input type="email" required inputmode="email" autocomplete="email" aria-label="ایمیل شما" placeholder="ایمیل شما" />
+        <button class="btn btn-primary btn-sm" type="submit">عضویت در خبرنامه</button>
+      </form>
+    </div>
+
+    <div class="f-grid">
+      <div class="f-about">
+        <a href="#home" class="brand">
+          <span class="brand-mark"><span>ن</span></span>
+          <span class="brand-name">نوین<small>NOVIN TECH</small></span>
+        </a>
+        <p>نوین، مقصدی برای کشف و خرید تازه‌ترین محصولات دیجیتال با تجربه‌ای شفاف، سریع و مطمئن.</p>
+        <div class="socials">
+          <a href="#" aria-label="اینستاگرام"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1"/></svg></a>
+          <a href="#" aria-label="تلگرام"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m3 11 18-8-6 18-4-7-8-3Z"/><path d="m11 14 4-4"/></svg></a>
+          <a href="#" aria-label="لینکدین"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 10v7M8 7v.01M12 17v-4a3 3 0 0 1 6 0v4M12 10v7"/></svg></a>
+        </div>
+      </div>
+      <div class="f-col">
+        <h4>دسترسی سریع</h4>
+        <ul><li><a href="#home">صفحه اصلی</a></li><li><a href="#offers">محصولات منتخب</a></li><li><a href="#campaign">پیشنهادهای ویژه</a></li><li><a href="#brands">برندها</a></li></ul>
+      </div>
+      <div class="f-col">
+        <h4>دسته‌بندی محصولات</h4>
+        <ul><li><a href="#categories">موبایل</a></li><li><a href="#categories">تبلت</a></li><li><a href="#watch">اپل واچ</a></li><li><a href="#categories">لوازم جانبی</a></li></ul>
+      </div>
+      <div class="f-col">
+        <h4>راهنما و پشتیبانی</h4>
+        <ul><li><a href="#">راهنمای خرید</a></li><li><a href="#">روش‌های ارسال</a></li><li><a href="#">شرایط بازگشت کالا</a></li><li><a href="#">تماس با ما</a></li></ul>
+      </div>
+    </div>
+
+    <div class="f-bottom">
+      <span>© ۱۴۰۵ نوین. تمام حقوق محفوظ است.</span>
+      <span class="note">قیمت‌ها و مشخصات این نسخه نمایشی، نمونه هستند و باید به کاتالوگ واقعی متصل شوند.</span>
+    </div>
+  </div>
+</footer>
+
+<!-- ============================ نمای سریع محصول ============================ -->
+<div id="quickview" role="dialog" aria-modal="true" aria-labelledby="qvName">
+  <div class="qv-panel glass">
+    <button class="qv-close" id="qvClose" aria-label="بستن">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+    <div class="qv-media" id="qvMedia"></div>
+    <div class="qv-body">
+      <span class="eyebrow"><span class="dot"></span>نمای سریع محصول</span>
+      <h3 id="qvName" style="margin-block-start:16px"></h3>
+      <p class="desc" id="qvDesc"></p>
+      <div class="specs"><span>ضمانت اصالت</span><span>ارسال سریع</span><span>پرداخت امن</span></div>
+      <div class="price" style="margin-block:20px"><span class="now" id="qvPrice"></span></div>
+      <button class="btn btn-primary add-qv">افزودن به سبد خرید</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" role="status" aria-live="polite">
+  <span class="ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m5 12 4 4L19 6"/></svg></span>
+  <span id="toastText">محصول به سبد خرید اضافه شد.</span>
+</div>
+
+<script>
+/* ابزارها */
+const $ = (selector, root = document) => root.querySelector(selector);
+const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+const fa = value => new Intl.NumberFormat('fa-IR', { useGrouping: false }).format(value);
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* عنوان متحرک هیرو */
+const heroTitle = $('#heroTitle');
+heroTitle.innerHTML = heroTitle.textContent.trim().split(' ').map(word => `<span class="w">${word}</span>`).join(' ');
+requestAnimationFrame(() => {
+  $$('.w', heroTitle).forEach((word, index) => {
+    word.style.transition = `opacity .8s ${index * .075 + .18}s var(--ease), transform .8s ${index * .075 + .18}s var(--ease)`;
+    word.style.opacity = '1';
+    word.style.transform = 'none';
+  });
+});
+
+/* ورود عناصر با اسکرول */
+const revealObserver = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('in');
+      revealObserver.unobserve(entry.target);
+    }
+  });
+}, { threshold: .12, rootMargin: '0px 0px -40px' });
+$$('.reveal').forEach(element => revealObserver.observe(element));
+
+/* ناوبری، نوار پیشرفت و پارالاکس */
+const navWrap = $('#navWrap');
+let lastY = 0;
+function onScroll() {
+  const y = scrollY;
+  const max = document.documentElement.scrollHeight - innerHeight;
+  $('#progress').style.width = `${max ? (y / max) * 100 : 0}%`;
+  navWrap.classList.toggle('scrolled', y > 40);
+
+  if (y > 500 && y > lastY + 8 && !navWrap.classList.contains('mega-open')) {
+    navWrap.style.transform = 'translateY(-120%)';
+  } else if (y < lastY - 8 || y < 500) {
+    navWrap.style.transform = '';
+  }
+  lastY = y;
+}
+addEventListener('scroll', onScroll, { passive: true });
+onScroll();
+
+/* ذرات سبک */
+const particles = $('#particles');
+if (!reduceMotion) {
+  for (let i = 0; i < 24; i++) {
+    const particle = document.createElement('i');
+    particle.style.insetInlineStart = `${Math.random() * 100}%`;
+    particle.style.insetBlockEnd = `${Math.random() * 55}%`;
+    particle.style.animationDuration = `${6 + Math.random() * 8}s`;
+    particle.style.animationDelay = `${-Math.random() * 10}s`;
+    particles.appendChild(particle);
+  }
+}
+
+/* پارالاکس هیرو */
+const heroStage = $('#heroStage');
+if (!reduceMotion && matchMedia('(pointer:fine)').matches) {
+  heroStage.addEventListener('pointermove', event => {
+    const rect = heroStage.getBoundingClientRect();
+    const x = (event.clientX - rect.left) / rect.width - .5;
+    const y = (event.clientY - rect.top) / rect.height - .5;
+    $$('[data-parallax]', heroStage).forEach(element => {
+      const strength = Number(element.dataset.parallax);
+      element.style.translate = `${x * strength}px ${y * strength}px`;
+    });
+  });
+  heroStage.addEventListener('pointerleave', () => {
+    $$('[data-parallax]', heroStage).forEach(element => element.style.translate = '');
+  });
+}
+
+/* مگا منو */
+$$('[data-mega]').forEach(button => {
+  button.addEventListener('click', event => {
+    event.stopPropagation();
+    const panel = document.getElementById(button.dataset.mega);
+    const opening = !panel.classList.contains('show');
+
+    $$('.mega').forEach(item => item.classList.remove('show'));
+    $$('.menu > li').forEach(item => item.classList.remove('open'));
+    $$('[data-mega]').forEach(item => item.setAttribute('aria-expanded', 'false'));
+
+    navWrap.classList.toggle('mega-open', opening);
+    if (opening) {
+      panel.classList.add('show');
+      button.closest('li').classList.add('open');
+      button.setAttribute('aria-expanded', 'true');
+    }
+  });
+});
+document.addEventListener('click', event => {
+  if (!navWrap.contains(event.target)) {
+    navWrap.classList.remove('mega-open');
+    $$('.mega').forEach(item => item.classList.remove('show'));
+    $$('.menu > li').forEach(item => item.classList.remove('open'));
+    $$('[data-mega]').forEach(item => item.setAttribute('aria-expanded', 'false'));
+  }
+});
+
+/* کشوی موبایل */
+const drawer = $('#drawer');
+const scrim = $('#scrim');
+const burger = $('#burger');
+function setDrawer(open) {
+  drawer.classList.toggle('open', open);
+  scrim.classList.toggle('show', open);
+  burger.setAttribute('aria-expanded', String(open));
+  document.body.style.overflow = open ? 'hidden' : '';
+}
+burger.addEventListener('click', () => setDrawer(true));
+$('#closeDrawer').addEventListener('click', () => setDrawer(false));
+scrim.addEventListener('click', () => setDrawer(false));
+$$('a', drawer).forEach(link => link.addEventListener('click', () => setDrawer(false)));
+
+/* تیلت سه‌بعدی کارت‌ها */
+if (!reduceMotion && matchMedia('(pointer:fine)').matches) {
+  $$('.tilt').forEach(card => {
+    card.addEventListener('pointermove', event => {
+      const rect = card.getBoundingClientRect();
+      const x = (event.clientX - rect.left) / rect.width - .5;
+      const y = (event.clientY - rect.top) / rect.height - .5;
+      card.style.transform = `perspective(900px) rotateX(${-y * 7}deg) rotateY(${x * 7}deg) translateY(-3px)`;
+    });
+    card.addEventListener('pointerleave', () => {
+      card.style.transform = '';
+    });
+  });
+
+  $$('.magnetic').forEach(button => {
+    button.addEventListener('pointermove', event => {
+      const rect = button.getBoundingClientRect();
+      button.style.transform = `translate(${(event.clientX - rect.left - rect.width / 2) * .14}px, ${(event.clientY - rect.top - rect.height / 2) * .14}px)`;
+    });
+    button.addEventListener('pointerleave', () => button.style.transform = '');
+  });
+}
+
+/* اعلان */
+let toastTimer;
+function toast(message) {
+  $('#toastText').textContent = message;
+  $('#toast').classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $('#toast').classList.remove('show'), 2600);
+}
+
+/* سبد خرید */
+let cart = 2;
+function addToCart() {
+  cart++;
+  $('#cartCount').textContent = fa(cart);
+  toast('محصول به سبد خرید اضافه شد.');
+}
+$$('.add').forEach(button => button.addEventListener('click', addToCart));
+$('.add-qv').addEventListener('click', () => {
+  addToCart();
+  closeQuickView();
+});
+
+/* علاقه‌مندی */
+let wishes = 3;
+$$('.wish').forEach(button => {
+  button.addEventListener('click', () => {
+    const active = button.classList.toggle('on');
+    wishes += active ? 1 : -1;
+    $('#wishCount').textContent = fa(wishes);
+    toast(active ? 'محصول به علاقه‌مندی‌ها اضافه شد.' : 'محصول از علاقه‌مندی‌ها حذف شد.');
+  });
+});
+
+/* نمای سریع */
+const quickview = $('#quickview');
+function productVisual(type) {
+  if (type === 'tablet') {
+    return `<div class="device tablet" style="width:170px"><div class="body"><div class="screen"></div></div></div>`;
+  }
+  if (type === 'watch') {
+    return `<div class="watch" style="width:160px"><span class="band top"></span><span class="band bot"></span><div class="case"><div class="face"><span class="t-time" style="font-size:26px">۰۹:۴۱</span><span class="t-date">فعالیت</span></div></div><span class="crown"></span></div>`;
+  }
+  return `<div class="device phone-md"><div class="body"><div class="screen"><span class="island"></span></div></div></div>`;
+}
+function openQuickView(card) {
+  $('#qvName').textContent = card.dataset.name;
+  $('#qvDesc').textContent = card.dataset.desc;
+  $('#qvPrice').textContent = card.dataset.price;
+  $('#qvMedia').innerHTML = productVisual(card.dataset.type);
+  quickview.classList.add('show');
+  document.body.style.overflow = 'hidden';
+  setTimeout(() => $('#qvClose').focus(), 50);
+}
+function closeQuickView() {
+  quickview.classList.remove('show');
+  document.body.style.overflow = '';
+}
+$$('.quick').forEach(button => button.addEventListener('click', () => openQuickView(button.closest('.prod-card'))));
+$('#qvClose').addEventListener('click', closeQuickView);
+quickview.addEventListener('click', event => {
+  if (event.target === quickview) closeQuickView();
+});
+
+/* شمارش معکوس نمایشی: ۲ روز از لحظه بارگذاری */
+let deadline = Date.now() + (2 * 24 * 60 * 60 + 14 * 60 * 60 + 38 * 60 + 21) * 1000;
+function updateTimer() {
+  const remaining = Math.max(0, deadline - Date.now());
+  const days = Math.floor(remaining / 86400000);
+  const hours = Math.floor((remaining % 86400000) / 3600000);
+  const minutes = Math.floor((remaining % 3600000) / 60000);
+  const seconds = Math.floor((remaining % 60000) / 1000);
+  $('#days').textContent = fa(String(days).padStart(2, '0'));
+  $('#hours').textContent = fa(String(hours).padStart(2, '0'));
+  $('#minutes').textContent = fa(String(minutes).padStart(2, '0'));
+  $('#seconds').textContent = fa(String(seconds).padStart(2, '0'));
+}
+updateTimer();
+setInterval(updateTimer, 1000);
+
+/* خبرنامه */
+$('#newsletter').addEventListener('submit', event => {
+  event.preventDefault();
+  toast('عضویت شما در خبرنامه ثبت شد.');
+  event.currentTarget.reset();
+});
+
+/* بستن با Escape */
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape') return;
+  if (quickview.classList.contains('show')) closeQuickView();
+  if (drawer.classList.contains('open')) setDrawer(false);
+  navWrap.classList.remove('mega-open');
+  $$('.mega').forEach(item => item.classList.remove('show'));
+});
+</script>
+</body>
+</html>
